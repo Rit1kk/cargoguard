@@ -1,0 +1,94 @@
+﻿import { Activity, Droplets, Gauge, History, Radio, RotateCw, Thermometer, TriangleAlert } from 'lucide-react'
+import { formatReading, formatTime } from '../telemetry/model.js'
+
+const sensors = [
+  { key: 'temperature', name: 'Temperature', unit: '°C', Icon: Thermometer },
+  { key: 'humidity', name: 'Humidity', unit: '%', Icon: Droplets },
+  { key: 'acceleration', name: 'Acceleration', unit: 'g', digits: 2, Icon: Activity },
+  { key: 'tilt', name: 'Total tilt', unit: '°', Icon: Gauge },
+]
+
+function firmwareTest(value) {
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  return value ?? '—'
+}
+
+export function SensorInspector({ reading, state, alerts }) {
+  const active = new Set(alerts.map(({ type }) => type))
+  const timestamp = reading?.receivedAt
+  const snapshot = reading && !['live', 'simulation'].includes(state)
+
+  return (
+    <section className="panel inspector" aria-labelledby="inspector-title">
+      <header className="panel-header">
+        <div className="panel-heading"><Activity size={17} /><h2 id="inspector-title">Telemetry inspector</h2></div>
+      </header>
+      <div className="device-summary">
+        <div><span className="technical">DEVICE</span><strong>{reading?.device ?? '—'}</strong></div>
+        <Radio size={19} aria-hidden="true" />
+      </div>
+      <div className="metrics">
+        {sensors.map(({ key, name, unit, digits, Icon }) => (
+          <div className={'metric' + (active.has(key) ? ' metric-alert' : '')} key={key}>
+            <span className="metric-label"><Icon size={14} aria-hidden="true" />{name}</span>
+            <strong>{formatReading(reading?.[key], unit, digits)}</strong>
+            {active.has(key) && <span className="metric-flag">Threshold reached</span>}
+          </div>
+        ))}
+      </div>
+      <dl className="sensor-details">
+        <div><dt>Lid</dt><dd className={active.has('lid') ? 'text-alert' : ''}>{reading?.lid == null ? '—' : reading.lid ? 'Open' : 'Closed'}</dd></div>
+        <div><dt>Shock count</dt><dd className={active.has('shock') ? 'text-alert' : ''}>{reading?.shocks ?? '—'}</dd></div>
+        <div><dt>Firmware status</dt><dd className={active.has('status') ? 'text-alert' : ''}>{reading?.status ?? '—'}</dd></div>
+        <div><dt>Firmware test</dt><dd>{firmwareTest(reading?.test)}</dd></div>
+      </dl>
+      <footer className="panel-footer sensor-footer">
+        <span>{state === 'simulation' ? 'Simulated receipt' : snapshot ? 'Last known receipt' : 'Collector receipt'}</span>
+        <time dateTime={timestamp == null ? undefined : new Date(timestamp).toISOString()} title={timestamp == null ? undefined : new Date(timestamp).toISOString()}>{formatTime(timestamp)}</time>
+      </footer>
+    </section>
+  )
+}
+
+export function IncidentTimeline({ incidents, reading, state }) {
+  return (
+    <section className="panel timeline" id="incidents" aria-labelledby="incidents-title">
+      <header className="panel-header">
+        <div className="panel-heading"><History size={17} /><h2 id="incidents-title">Incident timeline</h2></div>
+        <span className="technical">{state === 'simulation' ? 'SIMULATED HISTORY' : 'COLLECTOR HISTORY'}</span>
+      </header>
+      {incidents.length ? (
+        <ol className="incident-list">
+          {incidents.map(({ type, title, detail, receivedAt, test }, index) => (
+            <li key={[type, receivedAt, index].join('-')}>
+              <time dateTime={receivedAt == null ? undefined : new Date(receivedAt).toISOString()} title={receivedAt == null ? undefined : new Date(receivedAt).toISOString()}>{formatTime(receivedAt)}</time>
+              <TriangleAlert size={15} aria-hidden="true" />
+              <strong>{title}</strong>
+              <span>{detail}{test === true ? ' · Firmware test' : ''}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="timeline-empty">
+          <History size={19} aria-hidden="true" />
+          <div>
+            <strong>{reading ? 'No incidents in the available readings' : 'No incident history available'}</strong>
+            <p>{reading ? 'The timeline covers recent readings for the displayed device.' : 'Incidents appear here after the collector returns device readings.'}</p>
+          </div>
+        </div>
+      )}
+      <details className="thresholds">
+        <summary>Alert rules</summary>
+        <p>Temperature ≥ 30 °C, humidity ≥ 75%, acceleration ≥ 2 g, total tilt ≥ 30°, lid opening, a rising shock count, or an explicit firmware warning or fault. Thresholds are provisional and apply to the last 150 available readings for the feed. An already-active condition is recorded when first observed.</p>
+      </details>
+    </section>
+  )
+}
+
+export function RefreshButton({ refresh, loading, disabled }) {
+  return (
+    <button type="button" className="button" onClick={refresh} disabled={loading || disabled}>
+      <RotateCw size={15} aria-hidden="true" /> Refresh
+    </button>
+  )
+}
