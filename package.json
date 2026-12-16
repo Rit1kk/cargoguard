@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:sip": "vite build --config vite.sip.config.js",
     "lint": "eslint .",
     "test": "node --test",
     "preview": "vite preview"

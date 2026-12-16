@@ -17,6 +17,10 @@ The Command Center defaults to the public SIP Collector. To use a different publ
 
 Use **Data source** to select **Live API** or **Local Demo**. **Refresh** requests the collector immediately in Live API, which also polls every 5 seconds with a 10-second timeout. Concurrent refreshes share one request. Selecting Live API or reconnecting requests the collector immediately when its rate limit permits. HTTP 429 pauses polling and manual refresh for the server’s Retry-After interval or an exponential delay starting at 10 seconds, whichever is longer. Device freshness uses capture and receipt times when both are available. Legacy packets use their collector receipt time. Readings become stale after 90 seconds. Receipt and incident timestamps use Asia/Kolkata (IST). Transport failures retain only the last successful collector readings in memory. Collector records with `test: true` are labeled virtual hardware and stay in Live API mode. Local Demo displays its isolated fixture readings only when selected.
 
+## SIP-hosted build
+
+Run `npm.cmd run build:sip` and upload only `dist-sip/index.html` to SIP. The file contains the dashboard JavaScript, CSS, and Three.js. The sandbox must permit inline scripts and HTTPS requests to the public collector. The build uses the same `VITE_SIP_COLLECTOR_URL` override as the standard build. If you change the feed, its CORS policy needs to allow the sandbox’s opaque `null` origin. The SIP sidebar keeps route state in memory, so reopening the dashboard starts at the Command Center.
+
 ## Telemetry diagnostics
 
 Expand **Telemetry diagnostics** below the incident timeline to inspect API health, device packet freshness, successful fetch time, collector receipt time, successful request latency and the original accepted sensor payload. New firmware also exposes the boot ID, packet sequence, capture time, event type and buffer loss count. Local Demo has its own snapshot and pauses the API connection.

@@ -3,6 +3,7 @@ import {
   Box, ChevronLeft, ChevronRight, Focus, RotateCcw, TriangleAlert, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { formatReading } from '../telemetry/model.js'
+import SectionLink from './SectionLink.jsx'
 
 const cameraButtons = [
   ['left', 'Orbit left', ChevronLeft],
@@ -101,7 +102,7 @@ export default memo(function CargoWorkspace({ reading, state, alerts }) {
           <div className="twin-warning-header">
             <TriangleAlert size={16} aria-hidden="true" />
             <h3>{state === 'live' ? 'Active conditions' : state === 'stale' ? 'Conditions at last receipt' : 'Conditions in displayed reading'}</h3>
-            <a href="#incidents">Incident timeline</a>
+            <SectionLink to="incidents">Incident timeline</SectionLink>
           </div>
           <ul aria-label="Case warnings">
             {alerts.map(({ type, title, detail }) => (

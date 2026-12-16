@@ -1,8 +1,9 @@
-﻿import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+﻿import { BrowserRouter, Link, MemoryRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, Box, FileText, Gauge, Radio, Settings, Truck } from 'lucide-react'
 import CargoWorkspace from './components/CargoWorkspace.jsx'
 import { IncidentTimeline, RefreshButton, SensorInspector } from './components/TelemetryPanels.jsx'
 import Diagnostics from './components/Diagnostics.jsx'
+import SectionLink from './components/SectionLink.jsx'
 import { apiLabels, packetStatus } from './telemetry/model.js'
 import { useTelemetry } from './telemetry/useTelemetry.js'
 import './App.css'
@@ -107,7 +108,7 @@ function Shell() {
 
   return (
     <div className="shell">
-      <a className="skip-link" href="#main">Skip to content</a>
+      <SectionLink className="skip-link" to="main">Skip to content</SectionLink>
       <Sidebar />
       <div className="shell-content">
         <header className="top-bar">
@@ -127,5 +128,6 @@ function Shell() {
 }
 
 export default function App() {
-  return <BrowserRouter><Shell /></BrowserRouter>
+  const Router = import.meta.env.SIP_EMBED ? MemoryRouter : BrowserRouter
+  return <Router><Shell /></Router>
 }

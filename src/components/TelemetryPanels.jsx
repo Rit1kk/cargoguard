@@ -64,7 +64,7 @@ export const SensorInspector = memo(function SensorInspector({ reading, state, a
 
 export const IncidentTimeline = memo(function IncidentTimeline({ incidents, reading, state }) {
   return (
-    <section className="panel timeline" id="incidents" aria-labelledby="incidents-title">
+    <section className="panel timeline" id="incidents" tabIndex={-1} aria-labelledby="incidents-title">
       <header className="panel-header">
         <div className="panel-heading"><History size={17} /><h2 id="incidents-title">Incident timeline</h2></div>
         <span className="technical">{state === 'simulation' ? 'SIMULATED HISTORY' : 'COLLECTOR HISTORY'}</span>
