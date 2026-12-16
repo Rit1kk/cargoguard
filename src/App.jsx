@@ -1,5 +1,6 @@
 ﻿import { BrowserRouter, Link, MemoryRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, Box, FileText, Gauge, Radio, Settings, Truck } from 'lucide-react'
+import { lazy, Suspense } from 'react'
 import CargoWorkspace from './components/CargoWorkspace.jsx'
 import { IncidentTimeline, RefreshButton, SensorInspector } from './components/TelemetryPanels.jsx'
 import Diagnostics from './components/Diagnostics.jsx'
@@ -8,12 +9,16 @@ import { apiLabels, packetStatus } from './telemetry/model.js'
 import { useTelemetry } from './telemetry/useTelemetry.js'
 import './App.css'
 
+const TelemetryPage = lazy(() => import('./components/HistoryPages.jsx').then((page) => ({ default: page.TelemetryPage })))
+const BlackBoxPage = lazy(() => import('./components/HistoryPages.jsx').then((page) => ({ default: page.BlackBoxPage })))
+const ReportsPage = lazy(() => import('./components/HistoryPages.jsx').then((page) => ({ default: page.ReportsPage })))
+
 const pages = [
   { path: '/', title: 'Command Center', Icon: Gauge },
   { path: '/shipments', title: 'Shipments', Icon: Truck, description: 'Shipment records and device assignments are planned for Phase 3.' },
-  { path: '/telemetry', title: 'Telemetry', Icon: Activity, description: 'Historical charts and device comparisons are planned for Phase 3. Current readings are available in the Command Center.' },
-  { path: '/black-box', title: 'Black Box', Icon: Archive, description: 'Persistent device history and incident replay are planned for Phase 4.' },
-  { path: '/reports', title: 'Reports', Icon: FileText, description: 'Shipment summaries and report exports are planned for Phase 5.' },
+  { path: '/telemetry', title: 'Telemetry', Icon: Activity, Page: TelemetryPage },
+  { path: '/black-box', title: 'Black Box', Icon: Archive, Page: BlackBoxPage },
+  { path: '/reports', title: 'Reports', Icon: FileText, Page: ReportsPage },
   { path: '/settings', title: 'Settings', Icon: Settings, description: 'Device and alert configuration are planned for Phase 5. The collector URL is configured in the environment.' },
 ]
 
@@ -116,11 +121,14 @@ function Shell() {
           <span className={'top-status state-' + state}><span className="status-dot" />{apiLabels[state]}</span>
         </header>
         <main id="main" tabIndex={-1} className="main-content">
-          <Routes>
-            <Route path="/" element={<CommandCenter feed={feed} />} />
-            {pages.slice(1).map((page) => <Route key={page.path} path={page.path} element={<PlannedPage {...page} />} />)}
-            <Route path="*" element={<PlannedPage title="Page unavailable" Icon={Box} />} />
-          </Routes>
+          <Suspense fallback={<p role="status">Loading workspace…</p>}>
+            <Routes>
+              <Route path="/" element={<CommandCenter feed={feed} />} />
+              {pages.slice(1).map(({ Page, ...page }) => <Route key={page.path} path={page.path}
+                element={Page ? <Page history={feed.history} /> : <PlannedPage {...page} />} />)}
+              <Route path="*" element={<PlannedPage title="Page unavailable" Icon={Box} />} />
+            </Routes>
+          </Suspense>
         </main>
       </div>
     </div>

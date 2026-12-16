@@ -220,6 +220,8 @@ test('service shares a single poller, retains outage data, and reconnects across
   assert.equal(offline.data, openState.data)
   service.selectSource('demo')
   assert.equal(service.getSnapshot().data.latest.device, 'DEMO-01')
+  assert.equal(service.getSnapshot().history.packets.length, 2)
+  assert.ok(service.getSnapshot().history.packets.every(({ device }) => device === 'CG-001'))
   assert.equal(service.getSnapshot().lastSuccessAt, null)
   service.selectSource('live')
   assert.equal(service.getSnapshot().data, openState.data)

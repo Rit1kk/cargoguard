@@ -21,6 +21,10 @@ Use **Data source** to select **Live API** or **Local Demo**. **Refresh** reques
 
 Run `npm.cmd run build:sip` and upload only `dist-sip/index.html` to SIP. The file contains the dashboard JavaScript, CSS, and Three.js. The sandbox must permit inline scripts and HTTPS requests to the public collector. The build uses the same `VITE_SIP_COLLECTOR_URL` override as the standard build. If you change the feed, its CORS policy needs to allow the sandbox’s opaque `null` origin. The SIP sidebar keeps route state in memory, so reopening the dashboard starts at the Command Center.
 
+## Capstone history
+
+Telemetry, Black Box and Reports use up to 1,200 timestamped collector packets per feed in this browser. Local Demo packets stay out of the archive. When browser storage is blocked, including in an opaque-origin SIP iframe, history lasts for the current page visit. Historical charts leave missing sensor readings and reception gaps blank. Black Box searches observed incidents and opens their packets in the digital twin. Reports group packets by device and boot ID when available. Legacy groups can span device restarts. CSV downloads use UTC timestamps. The SIP build exposes copyable CSV text when its sandbox restricts downloads.
+
 ## Telemetry diagnostics
 
 Expand **Telemetry diagnostics** below the incident timeline to inspect API health, device packet freshness, successful fetch time, collector receipt time, successful request latency and the original accepted sensor payload. New firmware also exposes the boot ID, packet sequence, capture time, event type and buffer loss count. Local Demo has its own snapshot and pauses the API connection.

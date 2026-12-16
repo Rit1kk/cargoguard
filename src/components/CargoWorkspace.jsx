@@ -67,7 +67,7 @@ export default memo(function CargoWorkspace({ reading, state, alerts }) {
   const readingSource = JSON.stringify([origin, reading?.device, reading?.bootId])
   const { mount, status, command } = useCaseViewer(reading, readingSource)
   const modeText = status === 'loading' ? 'Loading 3D view' : status === 'fallback' ? '2D fallback · WebGL unavailable' : '3D digital twin'
-  const readingLabel = state === 'simulation' ? 'Local demo' : state === 'live' ? 'Current reading' : state === 'stale' ? 'Stale reading' : reading ? 'Last known reading' : 'Reference view'
+  const readingLabel = state === 'historical' ? 'Historical packet' : state === 'simulation' ? 'Local demo' : state === 'live' ? 'Current reading' : state === 'stale' ? 'Stale reading' : reading ? 'Last known reading' : 'Reference view'
 
   return (
     <section className="panel workspace" aria-labelledby="workspace-title">
@@ -102,7 +102,7 @@ export default memo(function CargoWorkspace({ reading, state, alerts }) {
           <div className="twin-warning-header">
             <TriangleAlert size={16} aria-hidden="true" />
             <h3>{state === 'live' ? 'Active conditions' : state === 'stale' ? 'Conditions at last receipt' : 'Conditions in displayed reading'}</h3>
-            <SectionLink to="incidents">Incident timeline</SectionLink>
+            {state !== 'historical' && <SectionLink to="incidents">Incident timeline</SectionLink>}
           </div>
           <ul aria-label="Case warnings">
             {alerts.map(({ type, title, detail }) => (

@@ -34,6 +34,7 @@ function normalize(entry) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null
   const data = entry.data ?? entry
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+  const imuAvailable = boolean(data.imu_available)
   const sample = {
     device: label(data.device_id),
     bootId: label(data.boot_id),
@@ -43,16 +44,17 @@ function normalize(entry) {
     event: label(data.event),
     dropped: unsigned(data.events_dropped),
     countSaved: boolean(data.shock_count_saved),
-    impact: boolean(data.shock_event),
+    impact: imuAvailable === false ? null : boolean(data.shock_event),
     lidChanged: boolean(data.lid_changed),
     temperature: number(data.temperature),
     humidity: number(data.humidity),
-    acceleration: number(data.acceleration),
-    tilt: number(data.tilt),
-    pitch: number(data.pitch),
-    roll: number(data.roll),
+    imuAvailable,
+    acceleration: imuAvailable === false ? null : number(data.acceleration),
+    tilt: imuAvailable === false ? null : number(data.tilt),
+    pitch: imuAvailable === false ? null : number(data.pitch),
+    roll: imuAvailable === false ? null : number(data.roll),
     lid: boolean(data.lid_open),
-    shocks: number(data.shock_count),
+    shocks: imuAvailable === false ? null : number(data.shock_count),
     status: label(data.status),
     test: boolean(data.test) ?? label(data.test),
   }
@@ -71,13 +73,13 @@ function sessionKey(reading) {
     ? JSON.stringify([reading.device, reading.test === true, reading.bootId]) : null
 }
 
-function observedAt(reading) {
+export function observedAt(reading) {
   return reading?.sampledAt ?? reading?.receivedAt ?? -Infinity
 }
 
 // Interleave sessions by capture time, then order each session's slots by sequence.
 // Comparing sequence numbers across reboots would roll the twin back.
-function orderReadings(rows, preferred) {
+export function orderReadings(rows, preferred) {
   rows.sort((a, b) => {
     const difference = observedAt(b) - observedAt(a)
     if (difference) return difference
@@ -168,17 +170,18 @@ export function getIncidents(readings, latest) {
   let shockBaseline = null
   const history = readings.filter((sample) => sameDevice(sample, latest)).slice().reverse()
   for (const sample of history) {
+    const packet = { packet: sample, receivedAt: sample.receivedAt, sampledAt: sample.sampledAt, test: sample.test }
     const active = activeConditions(sample)
     for (const incident of active) {
       if (!previous.has(incident.type) || (incident.type === 'lid' && sample.lidChanged)) {
-        incidents.push({ ...incident, receivedAt: sample.receivedAt, sampledAt: sample.sampledAt, test: sample.test })
+        incidents.push({ ...incident, ...packet })
       }
     }
     if (sample.lidChanged && sample.lid === false) {
-      incidents.push({ type: 'lid-closed', title: 'Lid closed', detail: 'Closed', receivedAt: sample.receivedAt, sampledAt: sample.sampledAt, test: sample.test })
+      incidents.push({ type: 'lid-closed', title: 'Lid closed', detail: 'Closed', ...packet })
     }
     if (sample.impact && !(shockBaseline != null && sample.shocks > shockBaseline)) {
-      incidents.push({ type: 'shock', title: 'Impact detected', detail: formatReading(sample.acceleration, 'g', 2), receivedAt: sample.receivedAt, sampledAt: sample.sampledAt, test: sample.test })
+      incidents.push({ type: 'shock', title: 'Impact detected', detail: formatReading(sample.acceleration, 'g', 2), ...packet })
     }
     const next = new Set(active.map(({ type }) => type))
     for (const type of previous) {
@@ -190,7 +193,7 @@ export function getIncidents(readings, latest) {
         incidents.push({
           type: 'shock', title: 'Shock counter increased',
           detail: '+' + (sample.shocks - shockBaseline) + ' · Total ' + sample.shocks,
-          receivedAt: sample.receivedAt, sampledAt: sample.sampledAt, test: sample.test,
+          ...packet,
         })
       }
       shockBaseline = sample.shocks
@@ -226,7 +229,7 @@ export function packetStatus(reading, now) {
   return now - Math.min(reading.receivedAt, observedAt(reading)) >= STALE_MS ? 'stale' : 'live'
 }
 
-function packetKey(reading) {
+export function packetKey(reading) {
   const session = sessionKey(reading)
   if (session) return JSON.stringify([session, reading.sequence])
   return reading.receivedAt == null ? JSON.stringify(reading) : JSON.stringify([reading.device, reading.test === true, reading.receivedAt])

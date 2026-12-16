@@ -42,21 +42,21 @@ export const SensorInspector = memo(function SensorInspector({ reading, state, a
         {sensors.map(({ key, name, unit, digits, Icon }) => (
           <div className={'metric' + (active.has(key) ? ' metric-alert' : '')} key={key}>
             <span className="metric-label"><Icon size={14} aria-hidden="true" />{name}</span>
-            <strong>{formatReading(reading?.[key], unit, digits)}</strong>
+            <strong>{reading && reading[key] == null ? 'Unavailable' : formatReading(reading?.[key], unit, digits)}</strong>
             {active.has(key) && <span className="metric-flag">Threshold reached</span>}
           </div>
         ))}
       </div>
       <dl className="sensor-details">
         <div><dt>Lid</dt><dd className={active.has('lid') ? 'text-alert' : ''}>{reading?.lid == null ? '—' : reading.lid ? 'Open' : 'Closed'}</dd></div>
-        <div><dt>Shock count</dt><dd className={active.has('shock') ? 'text-alert' : ''}>{reading?.shocks ?? '—'}</dd></div>
+        <div><dt>Shock count</dt><dd className={active.has('shock') ? 'text-alert' : ''}>{reading?.shocks ?? (reading?.imuAvailable === false ? 'Unavailable' : '—')}</dd></div>
         <div><dt>Firmware status</dt><dd className={active.has('status') ? 'text-alert' : ''}>{reading?.status ?? '—'}</dd></div>
         <div><dt>Firmware test</dt><dd>{state === 'simulation' ? 'Local demo' : firmwareTest(reading?.test)}</dd></div>
       </dl>
       <footer className="panel-footer sensor-footer">
-        <span>{state === 'simulation' ? 'Simulated receipt' : snapshot ? 'Last known receipt' : 'Collector receipt'}</span>
+        <span>{state === 'historical' ? 'Historical receipt' : state === 'simulation' ? 'Simulated receipt' : snapshot ? 'Last known receipt' : 'Collector receipt'}</span>
         <time dateTime={timestamp == null ? undefined : new Date(timestamp).toISOString()} title={formatTime(timestamp)}>{formatTime(timestamp)}</time>
-        {timestamp != null && state !== 'simulation' && <ReceiptAge key={timestamp} timestamp={timestamp} />}
+        {timestamp != null && state !== 'simulation' && state !== 'historical' && <ReceiptAge key={timestamp} timestamp={timestamp} />}
       </footer>
     </section>
   )

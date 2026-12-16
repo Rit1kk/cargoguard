@@ -1,6 +1,7 @@
 import { DEFAULT_COLLECTOR_URL, subscribeToCollector } from './collector.js'
 import { acceptSnapshot, activeConditions, getIncidents, getLatestShock, STALE_MS } from './model.js'
 import { getSimulation } from './simulation.js'
+import { createHistory } from './history.js'
 
 function conditions(data) {
   const reading = data?.latest
@@ -11,12 +12,12 @@ function conditions(data) {
   return { alerts, incidents: getIncidents(readings, reading) }
 }
 
-export function createTelemetryService(endpoint = DEFAULT_COLLECTOR_URL) {
+export function createTelemetryService(endpoint = DEFAULT_COLLECTOR_URL, history = createHistory(endpoint)) {
   const listeners = new Set()
   const rateLimit = { until: 0, delay: 0 }
   let live = {
     source: 'live', phase: 'loading', message: null, data: null, now: Date.now(),
-    lastSuccessAt: null, latencyMs: null, ...conditions(null),
+    lastSuccessAt: null, latencyMs: null, history: history.current, ...conditions(null),
   }
   let snapshot = live
   let connection
@@ -51,6 +52,7 @@ export function createTelemetryService(endpoint = DEFAULT_COLLECTOR_URL) {
     const data = acceptSnapshot(live.data, incoming, now)
     publish({
       ...live, phase, message, data, now,
+      history: phase === 'ready' && incoming ? history.record(incoming.readings, now) : live.history,
       ...(data !== live.data ? conditions(data) : {}),
       ...(phase === 'ready' ? { lastSuccessAt: now, latencyMs } : {}),
     })
@@ -86,7 +88,7 @@ export function createTelemetryService(endpoint = DEFAULT_COLLECTOR_URL) {
         const now = Date.now()
         const data = getSimulation(now)
         publish({ source, phase: 'simulation', message: null, now, data,
-          lastSuccessAt: null, latencyMs: null, ...conditions(data) })
+          lastSuccessAt: null, latencyMs: null, history: live.history, ...conditions(data) })
       } else if (source === 'live') {
         publish({ ...live, phase: 'loading', message: null, now: Date.now() })
         start()
