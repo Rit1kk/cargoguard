@@ -1,5 +1,6 @@
-﻿import { Activity, Droplets, Gauge, History, Radio, RotateCw, Thermometer, TriangleAlert } from 'lucide-react'
-import { formatReading, formatTime } from '../telemetry/model.js'
+import { memo, useEffect, useState } from 'react'
+import { Activity, Droplets, Gauge, History, Radio, RotateCw, Thermometer, TriangleAlert } from 'lucide-react'
+import { formatReading, formatTime, packetAge } from '../telemetry/model.js'
 
 const sensors = [
   { key: 'temperature', name: 'Temperature', unit: '°C', Icon: Thermometer },
@@ -9,11 +10,20 @@ const sensors = [
 ]
 
 function firmwareTest(value) {
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'boolean') return value ? 'Virtual hardware' : 'No'
   return value ?? '—'
 }
 
-export function SensorInspector({ reading, state, alerts }) {
+function ReceiptAge({ timestamp }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return <span className="receipt-age">{packetAge(timestamp, now)}</span>
+}
+
+export const SensorInspector = memo(function SensorInspector({ reading, state, alerts }) {
   const active = new Set(alerts.map(({ type }) => type))
   const timestamp = reading?.receivedAt
   const snapshot = reading && !['live', 'simulation'].includes(state)
@@ -22,6 +32,7 @@ export function SensorInspector({ reading, state, alerts }) {
     <section className="panel inspector" aria-labelledby="inspector-title">
       <header className="panel-header">
         <div className="panel-heading"><Activity size={17} /><h2 id="inspector-title">Telemetry inspector</h2></div>
+        {state === 'stale' && <span className="technical">Stale reading</span>}
       </header>
       <div className="device-summary">
         <div><span className="technical">DEVICE</span><strong>{reading?.device ?? '—'}</strong></div>
@@ -40,17 +51,18 @@ export function SensorInspector({ reading, state, alerts }) {
         <div><dt>Lid</dt><dd className={active.has('lid') ? 'text-alert' : ''}>{reading?.lid == null ? '—' : reading.lid ? 'Open' : 'Closed'}</dd></div>
         <div><dt>Shock count</dt><dd className={active.has('shock') ? 'text-alert' : ''}>{reading?.shocks ?? '—'}</dd></div>
         <div><dt>Firmware status</dt><dd className={active.has('status') ? 'text-alert' : ''}>{reading?.status ?? '—'}</dd></div>
-        <div><dt>Firmware test</dt><dd>{firmwareTest(reading?.test)}</dd></div>
+        <div><dt>Firmware test</dt><dd>{state === 'simulation' ? 'Local demo' : firmwareTest(reading?.test)}</dd></div>
       </dl>
       <footer className="panel-footer sensor-footer">
         <span>{state === 'simulation' ? 'Simulated receipt' : snapshot ? 'Last known receipt' : 'Collector receipt'}</span>
-        <time dateTime={timestamp == null ? undefined : new Date(timestamp).toISOString()} title={timestamp == null ? undefined : new Date(timestamp).toISOString()}>{formatTime(timestamp)}</time>
+        <time dateTime={timestamp == null ? undefined : new Date(timestamp).toISOString()} title={formatTime(timestamp)}>{formatTime(timestamp)}</time>
+        {timestamp != null && state !== 'simulation' && <ReceiptAge key={timestamp} timestamp={timestamp} />}
       </footer>
     </section>
   )
-}
+})
 
-export function IncidentTimeline({ incidents, reading, state }) {
+export const IncidentTimeline = memo(function IncidentTimeline({ incidents, reading, state }) {
   return (
     <section className="panel timeline" id="incidents" aria-labelledby="incidents-title">
       <header className="panel-header">
@@ -59,12 +71,12 @@ export function IncidentTimeline({ incidents, reading, state }) {
       </header>
       {incidents.length ? (
         <ol className="incident-list">
-          {incidents.map(({ type, title, detail, receivedAt, test }, index) => (
+          {incidents.map(({ type, title, detail, receivedAt, sampledAt, test }, index) => (
             <li key={[type, receivedAt, index].join('-')}>
-              <time dateTime={receivedAt == null ? undefined : new Date(receivedAt).toISOString()} title={receivedAt == null ? undefined : new Date(receivedAt).toISOString()}>{formatTime(receivedAt)}</time>
+              <time dateTime={(sampledAt ?? receivedAt) == null ? undefined : new Date(sampledAt ?? receivedAt).toISOString()} title={sampledAt != null ? 'Device sample time' : 'Collector receipt time'}>{formatTime(sampledAt ?? receivedAt)}</time>
               <TriangleAlert size={15} aria-hidden="true" />
               <strong>{title}</strong>
-              <span>{detail}{test === true ? ' · Firmware test' : ''}</span>
+              <span>{detail}{state !== 'simulation' && test === true ? ' · Virtual hardware' : ''}</span>
             </li>
           ))}
         </ol>
@@ -83,12 +95,12 @@ export function IncidentTimeline({ incidents, reading, state }) {
       </details>
     </section>
   )
-}
+})
 
 export function RefreshButton({ refresh, loading, disabled }) {
   return (
     <button type="button" className="button" onClick={refresh} disabled={loading || disabled}>
-      <RotateCw size={15} aria-hidden="true" /> Refresh
+      <RotateCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}
     </button>
   )
 }

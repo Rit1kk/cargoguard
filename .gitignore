@@ -25,3 +25,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local device Wi-Fi and SIP ingestion settings
+secrets.h

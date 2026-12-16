@@ -1,9 +1,9 @@
-﻿import { useState } from 'react'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
-import { Activity, Archive, ArrowLeft, Box, FileText, FlaskConical, Gauge, Radio, Settings, Truck } from 'lucide-react'
+﻿import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Activity, Archive, ArrowLeft, Box, FileText, Gauge, Radio, Settings, Truck } from 'lucide-react'
 import CargoWorkspace from './components/CargoWorkspace.jsx'
 import { IncidentTimeline, RefreshButton, SensorInspector } from './components/TelemetryPanels.jsx'
-import { activeConditions, feedLabels, feedStatus, getIncidents, getLatestShock } from './telemetry/model.js'
+import Diagnostics from './components/Diagnostics.jsx'
+import { apiLabels, packetStatus } from './telemetry/model.js'
 import { useTelemetry } from './telemetry/useTelemetry.js'
 import './App.css'
 
@@ -16,16 +16,10 @@ const pages = [
   { path: '/settings', title: 'Settings', Icon: Settings, description: 'Device and alert configuration are planned for Phase 5. The collector URL is configured in the environment.' },
 ]
 
-const feedNotes = {
-  loading: 'Contacting the SIP Collector.',
-  live: 'Polling the SIP Collector every 15 seconds.',
-  empty: 'The collector responded without any readings.',
-  offline: 'The browser is offline.',
-  error: 'The collector request failed.',
-  setup: 'Set VITE_SIP_COLLECTOR_URL to connect the SIP Collector.',
-  stale: 'The latest collector receipt is at least 90 seconds old.',
-  unverified: 'The latest reading has no reliable collector receipt time.',
-  simulation: 'Recorded values and incidents on this screen are simulated.',
+const deviceLabels = {
+  live: 'Device · Recent packet', stale: 'Device status unknown · stale packet',
+  empty: 'No device packet',
+  unverified: 'Device receipt time unverified', simulation: 'Local demo readings',
 }
 
 function Sidebar() {
@@ -49,15 +43,14 @@ function Sidebar() {
   )
 }
 
-function CommandCenter({ feed, simulating, changeMode }) {
-  const state = feedStatus(feed)
+function CommandCenter({ feed }) {
   const reading = feed.data?.latest
-  const readings = feed.data?.readings ?? []
-  const conditions = activeConditions(reading)
-  const shock = getLatestShock(readings, reading)
-  const alerts = shock ? [...conditions, shock] : conditions
-  const incidents = getIncidents(readings, reading)
-  const retained = reading && ['offline', 'error', 'loading'].includes(state)
+  const freshness = packetStatus(reading, feed.now)
+  let state = freshness
+  if (feed.source === 'demo') state = 'simulation'
+  else if (feed.phase !== 'ready' && freshness === 'live') state = 'retained'
+  const { alerts, incidents } = feed
+  const deviceLabel = deviceLabels[feed.source === 'demo' ? 'simulation' : freshness]
 
   return (
     <>
@@ -67,23 +60,28 @@ function CommandCenter({ feed, simulating, changeMode }) {
           <h1>Command Center</h1>
         </div>
         <div className="actions">
-          <button type="button" className="button mode-button" onClick={changeMode} aria-pressed={simulating}>
-            <FlaskConical size={15} aria-hidden="true" /> Simulation
-          </button>
-          <RefreshButton refresh={feed.refresh} loading={state === 'loading'} disabled={simulating || state === 'setup'} />
+          <label className="source-selector">
+            <span>Data source</span>
+            <select value={feed.source} onChange={(event) => feed.selectSource(event.target.value)}>
+              <option value="live">Live API</option>
+              <option value="demo">Local Demo</option>
+            </select>
+          </label>
+          <RefreshButton refresh={feed.refresh} loading={feed.phase === 'loading'} disabled={feed.source === 'demo' || feed.phase === 'limited'} />
         </div>
       </div>
       <div className={'feed-strip state-' + state} role="status">
         <Radio size={17} aria-hidden="true" />
-        <strong>{feedLabels[state]}</strong>
-        <span className="feed-note">{feed.message ?? feedNotes[state]}{retained ? ' Showing the last received reading.' : ''}</span>
-        <span className="feed-source technical">{simulating ? 'LOCAL SIMULATION' : 'SIP COLLECTOR'}</span>
+        <strong>{deviceLabel}</strong>
+        {feed.message && <span className="feed-note">{feed.message}</span>}
+        <span className="feed-source technical">{feed.source === 'demo' ? 'LOCAL DEMO' : reading?.test === true ? 'SIP COLLECTOR · VIRTUAL HARDWARE' : 'SIP COLLECTOR'}</span>
       </div>
       <div className="work-grid">
         <CargoWorkspace reading={reading} state={state} alerts={alerts} />
         <SensorInspector reading={reading} state={state} alerts={alerts} />
       </div>
       <IncidentTimeline incidents={incidents} reading={reading} state={state} />
+      <Diagnostics feed={feed} deviceLabel={deviceLabel} />
     </>
   )
 }
@@ -104,14 +102,8 @@ function PlannedPage({ title, description, Icon }) {
 }
 
 function Shell() {
-  const [simulating, setSimulating] = useState(false)
-  const feed = useTelemetry(simulating)
-  const state = feedStatus(feed)
-
-  function changeMode() {
-    if (!simulating) feed.startSimulation()
-    setSimulating(!simulating)
-  }
+  const feed = useTelemetry()
+  const state = feed.phase
 
   return (
     <div className="shell">
@@ -120,11 +112,11 @@ function Shell() {
       <div className="shell-content">
         <header className="top-bar">
           <span className="technical top-label"><span>OPERATIONS</span><span className="top-slash">/</span>CARGOGUARD</span>
-          <span className={'top-status state-' + state}><span className="status-dot" />{feedLabels[state]}</span>
+          <span className={'top-status state-' + state}><span className="status-dot" />{apiLabels[state]}</span>
         </header>
         <main id="main" tabIndex={-1} className="main-content">
           <Routes>
-            <Route path="/" element={<CommandCenter feed={feed} simulating={simulating} changeMode={changeMode} />} />
+            <Route path="/" element={<CommandCenter feed={feed} />} />
             {pages.slice(1).map((page) => <Route key={page.path} path={page.path} element={<PlannedPage {...page} />} />)}
             <Route path="*" element={<PlannedPage title="Page unavailable" Icon={Box} />} />
           </Routes>

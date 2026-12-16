@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { memo, useEffect, useRef, useState } from 'react'
 import {
   Box, ChevronLeft, ChevronRight, Focus, RotateCcw, TriangleAlert, ZoomIn, ZoomOut,
 } from 'lucide-react'
@@ -12,17 +12,17 @@ const cameraButtons = [
   ['reset', 'Reset camera', RotateCcw],
 ]
 
-function useCaseViewer(lidOpen, pitch, roll, readingSource) {
+function useCaseViewer(reading, readingSource) {
   const mount = useRef(null)
   const viewer = useRef(null)
   const input = useRef(null)
   const [status, setStatus] = useState('loading')
 
   useEffect(() => {
-    const next = { lidOpen, pitch, roll, readingSource }
+    const next = { reading, readingSource }
     input.current = next
     viewer.current?.setTelemetry(next)
-  }, [lidOpen, pitch, roll, readingSource])
+  }, [reading, readingSource])
 
   useEffect(() => {
     let cancelled = false
@@ -58,14 +58,15 @@ function CaseFallback({ lidOpen }) {
   )
 }
 
-export default function CargoWorkspace({ reading, state, alerts }) {
+export default memo(function CargoWorkspace({ reading, state, alerts }) {
   const lidOpen = reading?.lid ?? null
   const pitch = reading?.pitch ?? null
   const roll = reading?.roll ?? null
-  const readingSource = (state === 'simulation' ? 'simulation:' : 'collector:') + (reading?.device ?? '')
-  const { mount, status, command } = useCaseViewer(lidOpen, pitch, roll, readingSource)
+  const origin = state === 'simulation' ? 'demo' : reading?.test === true ? 'virtual' : 'device'
+  const readingSource = JSON.stringify([origin, reading?.device, reading?.bootId])
+  const { mount, status, command } = useCaseViewer(reading, readingSource)
   const modeText = status === 'loading' ? 'Loading 3D view' : status === 'fallback' ? '2D fallback · WebGL unavailable' : '3D digital twin'
-  const readingLabel = state === 'simulation' ? 'Simulation' : state === 'live' ? 'Current reading' : reading ? 'Last known reading' : 'Reference view'
+  const readingLabel = state === 'simulation' ? 'Local demo' : state === 'live' ? 'Current reading' : state === 'stale' ? 'Stale reading' : reading ? 'Last known reading' : 'Reference view'
 
   return (
     <section className="panel workspace" aria-labelledby="workspace-title">
@@ -99,7 +100,7 @@ export default function CargoWorkspace({ reading, state, alerts }) {
         <div className="twin-warnings">
           <div className="twin-warning-header">
             <TriangleAlert size={16} aria-hidden="true" />
-            <h3>{state === 'live' ? 'Active conditions' : 'Conditions in displayed reading'}</h3>
+            <h3>{state === 'live' ? 'Active conditions' : state === 'stale' ? 'Conditions at last receipt' : 'Conditions in displayed reading'}</h3>
             <a href="#incidents">Incident timeline</a>
           </div>
           <ul aria-label="Case warnings">
@@ -111,4 +112,4 @@ export default function CargoWorkspace({ reading, state, alerts }) {
       )}
     </section>
   )
-}
+})
