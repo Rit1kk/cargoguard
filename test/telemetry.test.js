@@ -25,6 +25,8 @@ test('IST date rollover, receipt age and stale threshold use the collector insta
   assert.equal(formatTime(Date.parse('2027-01-01T00:00:00+05:30')), formatTime(base + 1000))
   assert.equal(packetAge(base, base + 1000), 'Last received 1 second ago')
   assert.equal(packetAge(base, base + 2999), 'Last received 2 seconds ago')
+  assert.equal(packetAge(base, base + 999), 'Last received just now')
+  assert.equal(packetAge(base, base + 180_000), 'Last received 3 minutes ago')
   assert.equal(packetStatus({ receivedAt: base }, base + STALE_MS - 1), 'live')
   assert.equal(packetStatus({ receivedAt: base }, base + STALE_MS), 'stale')
   assert.equal(packetStatus({ receivedAt: base }, base - 1), 'unverified')

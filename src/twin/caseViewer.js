@@ -26,11 +26,11 @@ export function createCaseViewer(mount, onStatus) {
   surface.setAttribute('aria-label', 'Orbit the case with arrow keys, zoom with plus or minus, and reset with Home')
   mount.append(surface)
   const scene = new Scene()
-  scene.background = new Color('#151a1d')
+  scene.background = new Color('#191b1d')
   const camera = new PerspectiveCamera(43, 1, 0.1, 35)
-  camera.position.set(3.76, 2.91, 5.51)
+  camera.position.set(3.57, 3.04, 5.17)
   const controls = new OrbitControls(camera, surface)
-  controls.target.set(0, 0.63, 0)
+  controls.target.set(0, 0.48, 0)
   controls.enablePan = false
   controls.enableDamping = true
   controls.dampingFactor = 0.19
@@ -42,16 +42,16 @@ export function createCaseViewer(mount, onStatus) {
   controls.saveState()
 
   const { pose, lid } = createTransportCase()
-  scene.add(pose, new HemisphereLight('#f0f6fa', '#374044', 2.1))
-  const key = new DirectionalLight('#ffecd9', 2.2)
+  scene.add(pose, new HemisphereLight('#e9edf2', '#44403c', 2))
+  const key = new DirectionalLight('#fff3e3', 2.35)
   key.position.set(-3, 7, 4)
-  const rim = new DirectionalLight('#a6c3d0', 1.1)
+  const rim = new DirectionalLight('#d8e1e8', 1.15)
   rim.position.set(3, 4, -5)
   scene.add(key, rim)
 
-  const grid = new GridHelper(15, 26, '#354041', '#263033')
+  const grid = new GridHelper(14, 22, '#303335', '#252729')
   grid.position.y = -0.72
-  const contact = new Mesh(new CircleGeometry(1, 28), new MeshBasicMaterial({ color: '#121719' }))
+  const contact = new Mesh(new CircleGeometry(1, 28), new MeshBasicMaterial({ color: '#161819' }))
   contact.rotation.x = -Math.PI / 2
   contact.scale.set(2.17, 1.42, 1)
   contact.position.y = -0.711

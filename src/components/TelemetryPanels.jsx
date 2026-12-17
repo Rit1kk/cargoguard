@@ -32,27 +32,28 @@ export const SensorInspector = memo(function SensorInspector({ reading, state, a
     <section className="panel inspector" aria-labelledby="inspector-title">
       <header className="panel-header">
         <div className="panel-heading"><Activity size={17} /><h2 id="inspector-title">Telemetry inspector</h2></div>
-        {state === 'stale' && <span className="technical">Stale reading</span>}
       </header>
       <div className="device-summary">
-        <div><span className="technical">DEVICE</span><strong>{reading?.device ?? '—'}</strong></div>
+        <div><span>Device</span><strong>{reading?.device ?? '—'}</strong></div>
         <Radio size={19} aria-hidden="true" />
       </div>
       <div className="metrics">
         {sensors.map(({ key, name, unit, digits, Icon }) => (
           <div className={'metric' + (active.has(key) ? ' metric-alert' : '')} key={key}>
             <span className="metric-label"><Icon size={14} aria-hidden="true" />{name}</span>
-            <strong>{reading && reading[key] == null ? 'Unavailable' : formatReading(reading?.[key], unit, digits)}</strong>
+            <strong className={reading?.[key] == null ? 'missing-value' : undefined}>{formatReading(reading?.[key], unit, digits)}</strong>
             {active.has(key) && <span className="metric-flag">Threshold reached</span>}
           </div>
         ))}
       </div>
       <dl className="sensor-details">
         <div><dt>Lid</dt><dd className={active.has('lid') ? 'text-alert' : ''}>{reading?.lid == null ? '—' : reading.lid ? 'Open' : 'Closed'}</dd></div>
-        <div><dt>Shock count</dt><dd className={active.has('shock') ? 'text-alert' : ''}>{reading?.shocks ?? (reading?.imuAvailable === false ? 'Unavailable' : '—')}</dd></div>
+        <div><dt>Shock count</dt><dd className={active.has('shock') ? 'text-alert' : ''}>{reading?.shocks ?? '—'}</dd></div>
         <div><dt>Firmware status</dt><dd className={active.has('status') ? 'text-alert' : ''}>{reading?.status ?? '—'}</dd></div>
         <div><dt>Firmware test</dt><dd>{state === 'simulation' ? 'Local demo' : firmwareTest(reading?.test)}</dd></div>
       </dl>
+      {reading && [reading.acceleration, reading.tilt, reading.pitch, reading.roll].every((value) => value == null) &&
+        <p className="sensor-note">{reading.imuAvailable === false ? 'Motion sensor unavailable.' : 'This packet has no motion readings.'}</p>}
       <footer className="panel-footer sensor-footer">
         <span>{state === 'historical' ? 'Historical receipt' : state === 'simulation' ? 'Simulated receipt' : snapshot ? 'Last known receipt' : 'Collector receipt'}</span>
         <time dateTime={timestamp == null ? undefined : new Date(timestamp).toISOString()} title={formatTime(timestamp)}>{formatTime(timestamp)}</time>
@@ -67,7 +68,7 @@ export const IncidentTimeline = memo(function IncidentTimeline({ incidents, read
     <section className="panel timeline" id="incidents" tabIndex={-1} aria-labelledby="incidents-title">
       <header className="panel-header">
         <div className="panel-heading"><History size={17} /><h2 id="incidents-title">Incident timeline</h2></div>
-        <span className="technical">{state === 'simulation' ? 'SIMULATED HISTORY' : 'COLLECTOR HISTORY'}</span>
+        {state === 'simulation' && <span className="context-label">Simulated history</span>}
       </header>
       {incidents.length ? (
         <ol className="incident-list">

@@ -216,11 +216,16 @@ export function formatTime(timestamp) {
   return timestamp == null ? '—' : istFormatter.format(timestamp) + ' IST'
 }
 
+const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'always' })
+const ageUnits = [[86400, 'day'], [3600, 'hour'], [60, 'minute'], [1, 'second']]
+
 export function packetAge(timestamp, now) {
   if (timestamp == null) return 'Receipt time unavailable'
   if (timestamp > now) return 'Receipt time ahead of local clock'
   const seconds = Math.floor((now - timestamp) / 1000)
-  return 'Last received ' + seconds + (seconds === 1 ? ' second ago' : ' seconds ago')
+  if (!seconds) return 'Last received just now'
+  const [size, unit] = ageUnits.find(([size]) => seconds >= size)
+  return 'Last received ' + relativeTime.format(-Math.floor(seconds / size), unit)
 }
 
 export function packetStatus(reading, now) {

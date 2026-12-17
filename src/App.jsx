@@ -1,5 +1,5 @@
 ﻿import { BrowserRouter, Link, MemoryRouter, NavLink, Route, Routes } from 'react-router-dom'
-import { Activity, Archive, ArrowLeft, Box, FileText, Gauge, Radio, Settings, Truck } from 'lucide-react'
+import { Activity, Archive, ArrowLeft, Box, FileText, Gauge } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import CargoWorkspace from './components/CargoWorkspace.jsx'
 import { IncidentTimeline, RefreshButton, SensorInspector } from './components/TelemetryPanels.jsx'
@@ -15,17 +15,14 @@ const ReportsPage = lazy(() => import('./components/HistoryPages.jsx').then((pag
 
 const pages = [
   { path: '/', title: 'Command Center', Icon: Gauge },
-  { path: '/shipments', title: 'Shipments', Icon: Truck, description: 'Shipment records and device assignments are planned for Phase 3.' },
   { path: '/telemetry', title: 'Telemetry', Icon: Activity, Page: TelemetryPage },
   { path: '/black-box', title: 'Black Box', Icon: Archive, Page: BlackBoxPage },
   { path: '/reports', title: 'Reports', Icon: FileText, Page: ReportsPage },
-  { path: '/settings', title: 'Settings', Icon: Settings, description: 'Device and alert configuration are planned for Phase 5. The collector URL is configured in the environment.' },
 ]
 
 const deviceLabels = {
-  live: 'Device · Recent packet', stale: 'Device status unknown · stale packet',
-  empty: 'No device packet',
-  unverified: 'Device receipt time unverified', simulation: 'Local demo readings',
+  live: 'Recent packet', stale: 'Stale packet', empty: 'Awaiting device packet',
+  unverified: 'Packet time unverified', simulation: 'Simulated readings',
 }
 
 function Sidebar() {
@@ -33,18 +30,15 @@ function Sidebar() {
     <aside className="sidebar">
       <Link className="brand" to="/">
         <span className="brand-icon"><Box size={21} aria-hidden="true" /></span>
-        <span>CargoGuard<small>CARGO INTEGRITY</small></span>
+        <span>CargoGuard</span>
       </Link>
       <nav aria-label="Primary navigation">
-        <span className="nav-label technical">WORKSPACE</span>
-        {pages.map(({ path, Icon, title, description }) => (
+        {pages.map(({ path, Icon, title }) => (
           <NavLink end key={path} to={path} className="nav-link">
             <Icon size={17} aria-hidden="true" /><span>{title}</span>
-            {description && <small>Planned</small>}
           </NavLink>
         ))}
       </nav>
-      <div className="sidebar-footer"><span className="phase-mark" /> SIP PROJECT <span>PHASE 2</span></div>
     </aside>
   )
 }
@@ -61,10 +55,7 @@ function CommandCenter({ feed }) {
   return (
     <>
       <div className="page-heading">
-        <div>
-          <span className="technical page-kicker">SHIPMENT CONDITION MONITORING</span>
-          <h1>Command Center</h1>
-        </div>
+        <h1>Command Center</h1>
         <div className="actions">
           <label className="source-selector">
             <span>Data source</span>
@@ -76,11 +67,10 @@ function CommandCenter({ feed }) {
           <RefreshButton refresh={feed.refresh} loading={feed.phase === 'loading'} disabled={feed.source === 'demo' || feed.phase === 'limited'} />
         </div>
       </div>
-      <div className={'feed-strip state-' + state} role="status">
-        <Radio size={17} aria-hidden="true" />
-        <strong>{deviceLabel}</strong>
+      <div className={'feed-strip state-' + (feed.source === 'demo' ? 'simulation' : freshness)} role="status">
+        <strong className="device-state"><span className="status-dot" aria-hidden="true" />{deviceLabel}</strong>
         {feed.message && <span className="feed-note">{feed.message}</span>}
-        <span className="feed-source technical">{feed.source === 'demo' ? 'LOCAL DEMO' : reading?.test === true ? 'SIP COLLECTOR · VIRTUAL HARDWARE' : 'SIP COLLECTOR'}</span>
+        <span className="feed-source">{feed.source === 'demo' ? 'Local Demo' : reading?.test === true ? 'SIP Collector · Virtual hardware' : 'SIP Collector'}</span>
       </div>
       <div className="work-grid">
         <CargoWorkspace reading={reading} state={state} alerts={alerts} />
@@ -92,15 +82,14 @@ function CommandCenter({ feed }) {
   )
 }
 
-function PlannedPage({ title, description, Icon }) {
+function MissingPage() {
   return (
     <>
       <div className="page-heading">
-        <div><span className="technical page-kicker">{description ? 'PLANNED SECTION' : 'CARGOGUARD'}</span><h1>{title}</h1></div>
+        <h1>Page unavailable</h1>
       </div>
       <section className="panel planned-page">
-        <Icon size={27} aria-hidden="true" />
-        <p>{description ?? 'This page could not be found.'}</p>
+        <p>This page could not be found.</p>
         <Link className="button" to="/"><ArrowLeft size={16} aria-hidden="true" /> Command Center</Link>
       </section>
     </>
@@ -117,19 +106,24 @@ function Shell() {
       <Sidebar />
       <div className="shell-content">
         <header className="top-bar">
-          <span className="technical top-label"><span>OPERATIONS</span><span className="top-slash">/</span>CARGOGUARD</span>
-          <span className={'top-status state-' + state}><span className="status-dot" />{apiLabels[state]}</span>
+          <span className={'top-status state-' + state} role="status"><span className="status-dot" aria-hidden="true" />
+            {state === 'simulation' ? 'Live API paused' : apiLabels[state]}
+          </span>
         </header>
         <main id="main" tabIndex={-1} className="main-content">
           <Suspense fallback={<p role="status">Loading workspace…</p>}>
             <Routes>
               <Route path="/" element={<CommandCenter feed={feed} />} />
-              {pages.slice(1).map(({ Page, ...page }) => <Route key={page.path} path={page.path}
-                element={Page ? <Page history={feed.history} /> : <PlannedPage {...page} />} />)}
-              <Route path="*" element={<PlannedPage title="Page unavailable" Icon={Box} />} />
+              {pages.slice(1).map(({ Page, path }) => <Route key={path} path={path} element={<Page history={feed.history} />} />)}
+              <Route path="*" element={<MissingPage />} />
             </Routes>
           </Suspense>
         </main>
+        <footer className="app-footer">
+          <span>Ritik Baghel (BTCB25O1106)</span>
+          <span>Vinay Gaur (BTCB25O1144)</span>
+          <span>Yash Gupta (BTCB25O1150)</span>
+        </footer>
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
 ﻿import { memo, useEffect, useRef, useState } from 'react'
 import {
-  Box, ChevronLeft, ChevronRight, Focus, RotateCcw, TriangleAlert, ZoomIn, ZoomOut,
+  Box, ChevronLeft, ChevronRight, RotateCcw, TriangleAlert, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { formatReading } from '../telemetry/model.js'
 import SectionLink from './SectionLink.jsx'
@@ -66,20 +66,20 @@ export default memo(function CargoWorkspace({ reading, state, alerts }) {
   const origin = state === 'simulation' ? 'demo' : reading?.test === true ? 'virtual' : 'device'
   const readingSource = JSON.stringify([origin, reading?.device, reading?.bootId])
   const { mount, status, command } = useCaseViewer(reading, readingSource)
-  const modeText = status === 'loading' ? 'Loading 3D view' : status === 'fallback' ? '2D fallback · WebGL unavailable' : '3D digital twin'
-  const readingLabel = state === 'historical' ? 'Historical packet' : state === 'simulation' ? 'Local demo' : state === 'live' ? 'Current reading' : state === 'stale' ? 'Stale reading' : reading ? 'Last known reading' : 'Reference view'
+  const modeText = status === 'loading' ? 'Loading 3D view' : '2D view · WebGL unavailable'
+  const readingLabel = state === 'historical' ? 'Recorded pose' : !reading ? 'Reference view' : null
 
   return (
     <section className="panel workspace" aria-labelledby="workspace-title">
       <header className="panel-header">
         <div className="panel-heading"><Box size={17} aria-hidden="true" /><h2 id="workspace-title">Transport case</h2></div>
-        <span className="technical">{readingLabel}</span>
+        {readingLabel && <span className="context-label">{readingLabel}</span>}
       </header>
       <div className="viewport" data-renderer={status}>
         <div className="twin-surface" ref={mount} />
         {status !== 'ready' && <CaseFallback lidOpen={lidOpen} />}
         <div className="view-tools">
-          <span className="view-mode" role="status"><Focus size={13} aria-hidden="true" />{modeText}</span>
+          {status !== 'ready' && <span className="view-mode" role="status">{modeText}</span>}
           {status === 'ready' && (
             <div className="camera-buttons" role="group" aria-label="Camera controls">
               {cameraButtons.map(([action, label, Icon]) => (
@@ -91,11 +91,11 @@ export default memo(function CargoWorkspace({ reading, state, alerts }) {
         </div>
       </div>
       <footer className="panel-footer twin-readout">
-        <span>Lid <strong className={lidOpen ? 'text-alert' : ''}>{lidOpen === null ? 'Unavailable' : lidOpen ? 'Open' : 'Closed'}</strong></span>
+        <span>Lid <strong className={lidOpen ? 'text-alert' : ''}>{lidOpen === null ? '—' : lidOpen ? 'Open' : 'Closed'}</strong></span>
         <span>Total inclination <strong>{formatReading(reading?.tilt, '°')}</strong></span>
         <span>{pitch !== null && roll !== null
           ? <><span>Pitch <strong>{formatReading(pitch, '°')}</strong></span><span>Roll <strong>{formatReading(roll, '°')}</strong></span></>
-          : 'Pitch and roll unavailable'}</span>
+          : <><span>Pitch <strong>—</strong></span><span>Roll <strong>—</strong></span></>}</span>
       </footer>
       {alerts.length > 0 && (
         <div className="twin-warnings">

@@ -1,18 +1,18 @@
 ﻿# CargoGuard visual system
 
-CargoGuard monitors transport conditions for sensitive shipments. Use a graphite shell, softly raised panels, and one-pixel separators. Muted amber marks selection and degraded conditions. Reserve green for fresh or confirmed healthy states and red for incidents or connection failure. Include plain-language labels with each status.
+CargoGuard monitors transport conditions for sensitive shipments. Use a charcoal shell, solid panels with 8–12 px corners, and subtle separators. Warm amber marks selection and degraded conditions. Reserve green for fresh or confirmed healthy states and red for incidents or connection failure. Include plain-language labels with each status.
 
 | Role | Value |
 | --- | --- |
-| Shell and canvas | `#111416`, `#15191b` |
-| Surface and separator | `#1a1e21`, `#31373a` |
-| Primary and secondary text | `#edf0ee`, `#a6afae` |
-| Amber, green and red | `#e4b268`, `#87c6a4`, `#f08e85` |
-| Type | System sans for labels and headings, system mono for measurements, timestamps and source states |
+| Shell and canvas | `#141516`, `#17191a` |
+| Surface and separator | `#1c1e20`, `#323537` |
+| Primary and secondary text | `#ebedef`, `#b2b6b9` |
+| Amber, green and red | `#e4b57a`, `#87c6a4`, `#f08e85` |
+| Type | Inter when available, otherwise system sans. Use monospace for raw diagnostics and CSV text. |
 
 ## Command Center
 
-- Use a persistent navigation rail on desktop and wrap navigation into a compact grid on small screens. Route pages have a clear heading and planned-work status where applicable.
+- Use a navigation rail on desktop and wrap navigation into a compact grid on small screens.
 - Lead with feed state and source controls. Give the transport case the dominant viewport and place the compact sensor inspector beside it. Stack panels at narrower widths. Keep the incident timeline below the workspace.
 - Model a molded transport case with reinforced corners, recessed panels, handles, latches, hinges, and a lid that pivots at the rear. The case is an illustrative model for the reusable black box.
 - Support drag and touch orbit, wheel and pinch zoom, and keyboard-accessible orbit, zoom and reset buttons. Keep the lid and inclination readout available in the WebGL fallback.
@@ -21,3 +21,9 @@ CargoGuard monitors transport conditions for sensitive shipments. Use a graphite
 - Show all existing sensor fields with their units or labels. Use an em dash for unavailable numbers. Keep the collector receipt time visible when data is retained after a failed poll.
 - Put concurrent incidents on separate rows, ordered by collector receipt time. Label the configured alert thresholds and make the timeline history scope explicit.
 - Use compact spacing and visible keyboard focus. Render again when input, animation, or viewport size changes.
+
+## History and reporting
+
+- Anchor recent chart ranges to the most recent saved packet. Label axes with units and IST. Leave breaks where sensor values, connections or sessions are interrupted.
+- Put the incident type, device and timestamp on selectable Black Box rows. Identify replay as historical and show the selected event beside its recorded case pose.
+- In reports, show the observed recording period and packet coverage for each sensor. Use a light print layout that retains the report data and removes interactive controls.
