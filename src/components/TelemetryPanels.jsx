@@ -1,12 +1,12 @@
 import { memo, useEffect, useState } from 'react'
-import { Activity, Droplets, Gauge, History, Radio, RotateCw, Thermometer, TriangleAlert } from 'lucide-react'
+import { Activity, Droplets, Gauge, History, Info, Radio, RotateCw, Thermometer, TriangleAlert } from 'lucide-react'
 import { formatReading, formatTime, packetAge } from '../telemetry/model.js'
 
 const sensors = [
   { key: 'temperature', name: 'Temperature', unit: '°C', Icon: Thermometer },
   { key: 'humidity', name: 'Humidity', unit: '%', Icon: Droplets },
   { key: 'acceleration', name: 'Acceleration', unit: 'g', digits: 2, Icon: Activity },
-  { key: 'tilt', name: 'Total tilt', unit: '°', Icon: Gauge },
+  { key: 'tilt', name: 'Inclination', unit: '°', Icon: Gauge },
 ]
 
 function firmwareTest(value) {
@@ -14,24 +14,25 @@ function firmwareTest(value) {
   return value ?? '—'
 }
 
-function ReceiptAge({ timestamp }) {
+export function ReceiptAge({ timestamp }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  return <span className="receipt-age">{packetAge(timestamp, now)}</span>
+  return <span className="receipt-age" title={formatTime(timestamp)}>· {packetAge(timestamp, now).replace(/^Last received /, '')}</span>
 }
 
 export const SensorInspector = memo(function SensorInspector({ reading, state, alerts }) {
   const active = new Set(alerts.map(({ type }) => type))
   const timestamp = reading?.receivedAt
   const snapshot = reading && !['live', 'simulation'].includes(state)
+  const statusColor = active.has('status') ? 'text-alert' : state === 'live' && /^secure$/i.test(reading?.status ?? '') ? 'text-secure' : undefined
 
   return (
     <section className="panel inspector" aria-labelledby="inspector-title">
       <header className="panel-header">
-        <div className="panel-heading"><Activity size={17} /><h2 id="inspector-title">Telemetry inspector</h2></div>
+        <div className="panel-heading"><Activity size={20} /><h2 id="inspector-title">Sensor readings</h2></div>
       </header>
       <div className="device-summary">
         <div><span>Device</span><strong>{reading?.device ?? '—'}</strong></div>
@@ -39,25 +40,28 @@ export const SensorInspector = memo(function SensorInspector({ reading, state, a
       </div>
       <div className="metrics">
         {sensors.map(({ key, name, unit, digits, Icon }) => (
-          <div className={'metric' + (active.has(key) ? ' metric-alert' : '')} key={key}>
-            <span className="metric-label"><Icon size={14} aria-hidden="true" />{name}</span>
-            <strong className={reading?.[key] == null ? 'missing-value' : undefined}>{formatReading(reading?.[key], unit, digits)}</strong>
-            {active.has(key) && <span className="metric-flag">Threshold reached</span>}
+          <div className={'metric' + (active.has(key) ? ' metric-alert' : '')} data-sensor={key} key={key}>
+            <span className="metric-icon"><Icon size={22} aria-hidden="true" /></span>
+            <div className="metric-reading">
+              <span className="metric-label">{name}</span>
+              <strong className={reading?.[key] == null ? 'missing-value' : undefined}>{formatReading(reading?.[key], unit, digits)}</strong>
+              {active.has(key) && <span className="metric-flag">Threshold reached</span>}
+            </div>
           </div>
         ))}
       </div>
       <dl className="sensor-details">
         <div><dt>Lid</dt><dd className={active.has('lid') ? 'text-alert' : ''}>{reading?.lid == null ? '—' : reading.lid ? 'Open' : 'Closed'}</dd></div>
         <div><dt>Shock count</dt><dd className={active.has('shock') ? 'text-alert' : ''}>{reading?.shocks ?? '—'}</dd></div>
-        <div><dt>Firmware status</dt><dd className={active.has('status') ? 'text-alert' : ''}>{reading?.status ?? '—'}</dd></div>
-        <div><dt>Firmware test</dt><dd>{state === 'simulation' ? 'Local demo' : firmwareTest(reading?.test)}</dd></div>
+        <div><dt>{snapshot ? 'Last reported status' : 'Firmware status'}</dt><dd className={statusColor}>{reading?.status ?? '—'}</dd></div>
+        {reading?.test != null && reading.test !== false &&
+          <div><dt>Source</dt><dd>{state === 'simulation' ? 'Local demo' : firmwareTest(reading.test)}</dd></div>}
       </dl>
       {reading && [reading.acceleration, reading.tilt, reading.pitch, reading.roll].every((value) => value == null) &&
-        <p className="sensor-note">{reading.imuAvailable === false ? 'Motion sensor unavailable.' : 'This packet has no motion readings.'}</p>}
+        <p className="sensor-note"><Info size={15} aria-hidden="true" />{reading.imuAvailable === false ? 'Motion sensor unavailable.' : 'This packet has no motion readings.'}</p>}
       <footer className="panel-footer sensor-footer">
         <span>{state === 'historical' ? 'Historical receipt' : state === 'simulation' ? 'Simulated receipt' : snapshot ? 'Last known receipt' : 'Collector receipt'}</span>
         <time dateTime={timestamp == null ? undefined : new Date(timestamp).toISOString()} title={formatTime(timestamp)}>{formatTime(timestamp)}</time>
-        {timestamp != null && state !== 'simulation' && state !== 'historical' && <ReceiptAge key={timestamp} timestamp={timestamp} />}
       </footer>
     </section>
   )
@@ -67,7 +71,7 @@ export const IncidentTimeline = memo(function IncidentTimeline({ incidents, read
   return (
     <section className="panel timeline" id="incidents" tabIndex={-1} aria-labelledby="incidents-title">
       <header className="panel-header">
-        <div className="panel-heading"><History size={17} /><h2 id="incidents-title">Incident timeline</h2></div>
+        <div className="panel-heading"><History size={20} /><h2 id="incidents-title">Recent incidents</h2></div>
         {state === 'simulation' && <span className="context-label">Simulated history</span>}
       </header>
       {incidents.length ? (

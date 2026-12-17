@@ -55,34 +55,36 @@ export default function HistoryChart({ packets, metric, selectionKey, onInspect 
     const instance = chart.current
     const reset = zoomKey.current !== selectionKey
     zoomKey.current = selectionKey
+    const seriesColor = getComputedStyle(mount.current).getPropertyValue('--sensor').trim()
     const crossesMidnight = day.format(data[0].value[0]) !== day.format(data.at(-1).value[0])
     const zoom = data.length > 3
     instance.setOption({
-      animation: false, useUTC: true, textStyle: { color: '#b2b6b9', fontFamily: 'Inter, system-ui, sans-serif' },
+      animation: false, useUTC: true, textStyle: { color: '#bdc1c5', fontFamily: 'Inter, system-ui, sans-serif' },
       grid: { top: 32, right: 19, bottom: zoom ? 62 : 39, left: 48, outerBoundsMode: 'same' },
       tooltip: {
         trigger: 'axis', renderMode: 'richText', confine: true,
-        backgroundColor: '#252729', borderColor: '#54585a', textStyle: { color: '#ebedef', fontSize: 12 },
+        backgroundColor: '#212426', borderColor: '#555a5f', padding: [8, 11], textStyle: { color: '#f1f2f3', fontSize: 13 },
         axisPointer: { type: 'line', lineStyle: { color: '#77736b' } },
         formatter: ([point]) => point?.data?.packet
-          ? formatTime(point.value[0]) + '\n' + name + '  ' + formatReading(point.value[1], unit, field === 'acceleration' ? 2 : 1) : '',
+          ? formatTime(point.value[0]) + '\n' + name + '  ' + (Number.isFinite(point.value[1])
+            ? formatReading(point.value[1], unit, field === 'acceleration' ? 2 : 1) : 'Unavailable') : '',
       },
       xAxis: {
-        type: 'time', splitNumber: 4, minInterval: 1000, axisLine: { lineStyle: { color: '#56595c' } },
-        axisLabel: { color: '#bfc3c6', hideOverlap: true, showMinLabel: false, showMaxLabel: false,
+        type: 'time', splitNumber: 4, minInterval: 1000, axisLine: { lineStyle: { color: '#62686c' } },
+        axisLabel: { color: '#cdd1d4', hideOverlap: true, showMinLabel: false, showMaxLabel: false,
           formatter: (value) => crossesMidnight ? day.format(value) + '\n' + clock.format(value) : clock.format(value) },
       },
       yAxis: { type: 'value', name: unit, nameGap: 12, scale: true, splitNumber: 4,
         min: (extent) => valueBound(extent, field, 'min'),
         max: (extent) => valueBound(extent, field, 'max'),
         minInterval: field === 'acceleration' ? 0.05 : 1,
-        axisLabel: { color: '#bfc3c6' }, splitLine: { lineStyle: { color: '#35383a' } } },
+        axisLabel: { color: '#cdd1d4' }, splitLine: { lineStyle: { color: '#3b3f42' } } },
       dataZoom: [{ type: 'slider', show: zoom, height: 14, bottom: 10, showDetail: false, showDataShadow: false,
-        moveHandleSize: 0, brushSelect: false, emphasis: { fillerColor: 'rgba(228,181,122,0.24)' },
+        moveHandleSize: 0, brushSelect: false, emphasis: { fillerColor: 'rgba(233,175,89,0.24)' },
         filterMode: 'filter', borderColor: '#4d5052', backgroundColor: '#242629',
-        handleSize: '90%', handleStyle: { color: '#cfaa79', borderColor: '#cfaa79' }, fillerColor: 'rgba(228,181,122,0.15)' }],
+        handleSize: '90%', handleStyle: { color: seriesColor, borderColor: seriesColor }, fillerColor: 'rgba(189,193,197,0.13)' }],
       series: [{ type: 'line', data, connectNulls: false, showSymbol: true,
-        itemStyle: { color: '#e4b57a' }, lineStyle: { width: 2 }, symbolSize: data.length > 100 ? 2 : 4 }],
+        itemStyle: { color: seriesColor }, lineStyle: { width: 2 }, symbolSize: data.length > 100 ? 2 : 4 }],
     }, { notMerge: reset })
     function inspect(event) {
       if (event.data?.packet) onInspect(event.data.packet)
@@ -91,5 +93,5 @@ export default function HistoryChart({ packets, metric, selectionKey, onInspect 
     return () => instance.off('click', inspect)
   }, [data, selectionKey, field, name, unit, onInspect])
 
-  return <div ref={mount} className="history-chart" role="img" aria-label={name + ' history chart. Times are in IST.'} />
+  return <div ref={mount} className="history-chart" data-sensor={field} role="img" aria-label={name + ' history chart. Times are in IST.'} />
 }

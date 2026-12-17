@@ -3,23 +3,32 @@
   font-size: 14px;
   line-height: 1.5;
   color: #ebedef;
-  background: #141516;
+  background: #131517;
   color-scheme: dark;
   font-synthesis: none;
-  --background: #141516;
-  --canvas: #17191a;
-  --surface: #1c1e20;
-  --line: #323537;
+  --background: #131517;
+  --canvas: #101214;
+  --surface: #1c1f21;
+  --line: #363a3d;
   --text: #ebedef;
-  --muted: #b2b6b9;
-  --amber: #e4b57a;
-  --green: #87c6a4;
-  --red: #f08e85;
+  --muted: #bdc1c5;
+  --amber: #E9AF59;
+  --green: #83C4A0;
+  --red: #E47D7D;
+  --temperature: #E6A077;
+  --humidity: #75BDD2;
+  --acceleration: #AEA0D8;
+  --inclination: #91A6DC;
   --mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
   --radius: 10px;
   --gutter: clamp(16px, 2.4vw, 32px);
   --content-width: 1480px;
 }
+
+[data-sensor='temperature'] { --sensor: var(--temperature); }
+[data-sensor='humidity'] { --sensor: var(--humidity); }
+[data-sensor='acceleration'] { --sensor: var(--acceleration); }
+[data-sensor='tilt'], [data-sensor='pitch'], [data-sensor='roll'] { --sensor: var(--inclination); }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; }

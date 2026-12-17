@@ -1,8 +1,9 @@
 ﻿import { BrowserRouter, Link, MemoryRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, Box, FileText, Gauge } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import CargoWorkspace from './components/CargoWorkspace.jsx'
-import { IncidentTimeline, RefreshButton, SensorInspector } from './components/TelemetryPanels.jsx'
+import { IncidentTimeline, ReceiptAge, RefreshButton, SensorInspector } from './components/TelemetryPanels.jsx'
 import Diagnostics from './components/Diagnostics.jsx'
 import SectionLink from './components/SectionLink.jsx'
 import { apiLabels, packetStatus } from './telemetry/model.js'
@@ -21,8 +22,14 @@ const pages = [
 ]
 
 const deviceLabels = {
-  live: 'Recent packet', stale: 'Stale packet', empty: 'Awaiting device packet',
+  live: 'Recent packet', stale: 'Last known reading', retained: 'Last known reading', empty: 'Awaiting device packet',
   unverified: 'Packet time unverified', simulation: 'Simulated readings',
+}
+
+function ApiStatus({ phase }) {
+  return <span className={'top-status state-' + phase} role="status"><span className="status-dot" aria-hidden="true" />
+    {phase === 'simulation' ? 'Live API paused' : apiLabels[phase]}
+  </span>
 }
 
 function Sidebar() {
@@ -50,7 +57,8 @@ function CommandCenter({ feed }) {
   if (feed.source === 'demo') state = 'simulation'
   else if (feed.phase !== 'ready' && freshness === 'live') state = 'retained'
   const { alerts, incidents } = feed
-  const deviceLabel = deviceLabels[feed.source === 'demo' ? 'simulation' : freshness]
+  const deviceLabel = deviceLabels[state]
+  const observed = reading?.sampledAt ?? reading?.receivedAt
 
   return (
     <>
@@ -58,8 +66,7 @@ function CommandCenter({ feed }) {
         <h1>Command Center</h1>
         <div className="actions">
           <label className="source-selector">
-            <span>Data source</span>
-            <select value={feed.source} onChange={(event) => feed.selectSource(event.target.value)}>
+            <select aria-label="Data source" value={feed.source} onChange={(event) => feed.selectSource(event.target.value)}>
               <option value="live">Live API</option>
               <option value="demo">Local Demo</option>
             </select>
@@ -67,12 +74,16 @@ function CommandCenter({ feed }) {
           <RefreshButton refresh={feed.refresh} loading={feed.phase === 'loading'} disabled={feed.source === 'demo' || feed.phase === 'limited'} />
         </div>
       </div>
-      <div className={'feed-strip state-' + (feed.source === 'demo' ? 'simulation' : freshness)} role="status">
-        <strong className="device-state"><span className="status-dot" aria-hidden="true" />{deviceLabel}</strong>
-        {feed.message && <span className="feed-note">{feed.message}</span>}
-        <span className="feed-source">{feed.source === 'demo' ? 'Local Demo' : reading?.test === true ? 'SIP Collector · Virtual hardware' : 'SIP Collector'}</span>
+      <div className={'feed-strip state-' + state}>
+        <div className="feed-device">
+          <strong className="device-state" role="status"><span className="status-dot" aria-hidden="true" />{deviceLabel}</strong>
+          {observed != null && state !== 'simulation' && state !== 'unverified' && <ReceiptAge timestamp={observed} />}
+          {feed.source !== 'demo' && reading?.test === true && <span className="feed-note">Virtual hardware</span>}
+        </div>
+        <ApiStatus phase={feed.phase} />
+        {feed.message && <p className="feed-note feed-message">{feed.message}</p>}
       </div>
-      <div className="work-grid">
+      <div className="work-grid command-grid">
         <CargoWorkspace reading={reading} state={state} alerts={alerts} />
         <SensorInspector reading={reading} state={state} alerts={alerts} />
       </div>
@@ -98,18 +109,14 @@ function MissingPage() {
 
 function Shell() {
   const feed = useTelemetry()
-  const state = feed.phase
+  const { pathname } = useLocation()
 
   return (
     <div className="shell">
       <SectionLink className="skip-link" to="main">Skip to content</SectionLink>
       <Sidebar />
       <div className="shell-content">
-        <header className="top-bar">
-          <span className={'top-status state-' + state} role="status"><span className="status-dot" aria-hidden="true" />
-            {state === 'simulation' ? 'Live API paused' : apiLabels[state]}
-          </span>
-        </header>
+        {pathname !== '/' && <header className="top-bar"><ApiStatus phase={feed.phase} /></header>}
         <main id="main" tabIndex={-1} className="main-content">
           <Suspense fallback={<p role="status">Loading workspace…</p>}>
             <Routes>
@@ -120,9 +127,15 @@ function Shell() {
           </Suspense>
         </main>
         <footer className="app-footer">
-          <span>Ritik Baghel (BTCB25O1106)</span>
-          <span>Vinay Gaur (BTCB25O1144)</span>
-          <span>Yash Gupta (BTCB25O1150)</span>
+          <div className="footer-team">
+            <span className="team-pill">Resurrection</span>
+            <ul aria-label="Team members">
+              <li>Ritik Baghel <span>— BTCB25O1106</span></li>
+              <li>Vinay Gaur <span>— BTCB25O1144</span></li>
+              <li>Yash Gupta <span>— BTCB25O1150</span></li>
+            </ul>
+          </div>
+          <span className="footer-credit">Developed by <a href="https://github.com/Rit1kk/cargoguard" target="_blank" rel="noopener noreferrer">Ritik Baghel</a></span>
         </footer>
       </div>
     </div>

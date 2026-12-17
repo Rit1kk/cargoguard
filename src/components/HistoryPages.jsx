@@ -98,7 +98,7 @@ export const TelemetryPage = memo(function TelemetryPage({ history }) {
             </select>
           </label>
         </div>
-        <div className="chart-heading">
+        <div className="chart-heading" data-sensor={field}>
           <div><h2>{metric[1]} <span>({metric[2]})</span></h2><p>Packet time (IST) · Range ends at the latest recorded packet</p></div>
           {climateStats.length > 0 && <dl className="chart-stats" aria-label="Selected time range statistics">
             {climateStats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatReading(value, metric[2])}</dd></div>)}

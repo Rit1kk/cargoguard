@@ -72,7 +72,7 @@ export default memo(function CargoWorkspace({ reading, state, alerts }) {
   return (
     <section className="panel workspace" aria-labelledby="workspace-title">
       <header className="panel-header">
-        <div className="panel-heading"><Box size={17} aria-hidden="true" /><h2 id="workspace-title">Transport case</h2></div>
+        <div className="panel-heading"><Box size={20} aria-hidden="true" /><h2 id="workspace-title">Transport case</h2></div>
         {readingLabel && <span className="context-label">{readingLabel}</span>}
       </header>
       <div className="viewport" data-renderer={status}>
@@ -91,7 +91,8 @@ export default memo(function CargoWorkspace({ reading, state, alerts }) {
         </div>
       </div>
       <footer className="panel-footer twin-readout">
-        <span>Lid <strong className={lidOpen ? 'text-alert' : ''}>{lidOpen === null ? '—' : lidOpen ? 'Open' : 'Closed'}</strong></span>
+        <span><strong className={lidOpen ? 'text-alert' : ''}>{lidOpen === null ? 'Lid —' : lidOpen ? 'Lid open' : 'Lid closed'}</strong></span>
+        {reading && ['stale', 'retained', 'unverified'].includes(state) && <span>· Last known state</span>}
         <span>Total inclination <strong>{formatReading(reading?.tilt, '°')}</strong></span>
         <span>{pitch !== null && roll !== null
           ? <><span>Pitch <strong>{formatReading(pitch, '°')}</strong></span><span>Roll <strong>{formatReading(roll, '°')}</strong></span></>
