@@ -2,6 +2,7 @@ import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'reac
 import { Download, Printer, Search } from 'lucide-react'
 import { groupHistory, historyIncidents, HISTORY_LIMIT, packetsCsv, packetSource, summarizeSession } from '../telemetry/history.js'
 import { activeConditions, formatReading, formatTime, observedAt, packetKey } from '../telemetry/model.js'
+import { summarizeShipment } from '../telemetry/shipments.js'
 import CargoWorkspace from './CargoWorkspace.jsx'
 import { SensorInspector } from './TelemetryPanels.jsx'
 import './HistoryPages.css'
@@ -226,21 +227,105 @@ function ReportCoverage({ packets }) {
   </section>
 }
 
-export const ReportsPage = memo(function ReportsPage({ history }) {
-  const groups = useMemo(() => groupHistory(history.packets, true).map((group) => ({
+const shipmentFields = [['cargo', 'Cargo name'], ['origin', 'Origin'], ['destination', 'Destination']]
+
+function ShipmentMonitoring({ active, source, persistent, onStart, onEnd }) {
+  const canStart = source === 'live'
+  function submit(event) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const details = Object.fromEntries(shipmentFields.map(([key]) => [key, String(form.get(key)).trim()]))
+    if (Object.values(details).every(Boolean)) onStart(details)
+  }
+  return <section className="panel shipment-monitor" aria-labelledby="shipment-monitor-title">
+    <header className="panel-header"><div className="panel-heading"><h2 id="shipment-monitor-title">Shipment monitoring</h2></div></header>
+    {active ? <div className="shipment-active">
+      <div><strong>{active.cargo}</strong><p>{active.origin} → {active.destination} · Started {formatTime(active.startedAt)}</p></div>
+      <button className="button" type="button" onClick={onEnd}>End monitoring</button>
+    </div> : <form className="history-toolbar" onSubmit={submit}>
+      {shipmentFields.map(([key, label]) => <label className="history-field" key={key}>{label}
+        <input name={key} type="text" required maxLength={100} pattern=".*\S.*" disabled={!canStart} />
+      </label>)}
+      <button className="button" type="submit" disabled={!canStart}>Start monitoring</button>
+    </form>}
+    {(!canStart || !persistent) && <div className="panel-footer">
+      {!canStart && <span>{active ? 'Live polling is paused during Local Demo.' : 'Switch to Live API to start shipment monitoring.'}</span>}
+      {!persistent && <span>Browser storage is unavailable. Shipment sessions are kept for this visit.</span>}
+    </div>}
+  </section>
+}
+
+function formatDuration(millis) {
+  const seconds = Math.floor(millis / 1000)
+  const parts = [
+    [Math.floor(seconds / 86400), 'd'], [Math.floor(seconds / 3600) % 24, 'h'],
+    [Math.floor(seconds / 60) % 60, 'min'], [seconds % 60, 's'],
+  ].filter(([value]) => value > 0)
+  return parts.length ? parts.slice(0, 2).map(([value, unit]) => value + ' ' + unit).join(' ') : '< 1 s'
+}
+
+function ShipmentInspection({ shipment, inspection }) {
+  const observations = inspection.observations
+  return <>
+    <header className="report-header">
+      <h2>Shipment inspection summary</h2>
+      <p>{shipment.cargo} · {shipment.origin} → {shipment.destination}</p>
+    </header>
+    <section className="report-section">
+      <h3>Monitoring window</h3>
+      <dl className="report-facts">
+        <div><dt>Started</dt><dd>{formatTime(shipment.startedAt)}</dd></div>
+        <div><dt>Ended</dt><dd>{shipment.endedAt == null ? 'In progress' : formatTime(shipment.endedAt)}</dd></div>
+        <div><dt>Duration</dt><dd>{formatDuration(inspection.duration)}</dd></div>
+        <div><dt>Retained packets</dt><dd>{inspection.packets.length}</dd></div>
+      </dl>
+      <p>Duration measures the selected monitoring window. Retained collector packets exclude virtual hardware and may contain gaps. Missing data leaves cargo condition unknown.</p>
+    </section>
+    <section className="report-section">
+      <h3>Observed incidents and excursions</h3>
+      <dl className="report-facts">
+        <div><dt>Shock detections</dt><dd>{inspection.shockObserved ? inspection.shockDetections : 'Unavailable'}</dd></div>
+        <div><dt>Lid openings</dt><dd>{inspection.lidObserved ? inspection.lidOpenings : 'Unavailable'}</dd></div>
+        <div><dt>Temperature at or above 30 °C</dt><dd>{observations?.temperature ? inspection.excursions.temperature + ' packets' : 'Unavailable'}</dd></div>
+        <div><dt>Humidity at or above 75%</dt><dd>{observations?.humidity ? inspection.excursions.humidity + ' packets' : 'Unavailable'}</dd></div>
+      </dl>
+      <p>Shock detections count packets with a new shock or acceleration alert once. Lid openings require a recorded opening or a transition from closed to open.</p>
+    </section>
+    <section className="report-section">
+      <h3>Environmental ranges</h3>
+      <dl className="report-facts">
+        <div><dt>Temperature</dt><dd>{formatRange(observations?.temperature, '°C')}</dd></div>
+        <div><dt>Humidity</dt><dd>{formatRange(observations?.humidity, '%')}</dd></div>
+      </dl>
+    </section>
+    <ReportCoverage packets={inspection.packets} />
+  </>
+}
+
+export const ReportsPage = memo(function ReportsPage({ history, source, now, shipments, activeShipment, startShipment, endShipment }) {
+  const collectorGroups = useMemo(() => groupHistory(history.packets, true).map((group) => ({
     ...group, label: group.label + ' · ' + (group.bootId ?? 'Legacy packets'),
   })), [history.packets])
   const [session, setSession] = useState('')
+  const groups = [...shipments.rows.map((shipment) => ({
+    id: shipment.id, shipment, label: shipment.cargo + ' · ' + formatTime(shipment.startedAt),
+  })), ...collectorGroups]
   const group = groups.find(({ id }) => id === session) ?? groups[0]
-  const summary = useMemo(() => group && summarizeSession(group.packets), [group])
+  const shipment = group?.shipment
+  const inspection = useMemo(() => shipment && summarizeShipment(shipment, history.packets, now), [shipment, history.packets, now])
+  const summary = useMemo(() => group?.packets && summarizeSession(group.packets), [group])
+  const packets = inspection?.packets ?? group?.packets
   return <>
     <HistoryHeading title="Reports" history={history} />
-    {!summary ? <Empty>Session reports appear when timestamped collector packets are available.</Empty> : <section className="panel report-sheet">
+    <ShipmentMonitoring active={activeShipment} source={source} persistent={shipments.persistent}
+      onStart={(details) => { const id = startShipment(details); if (id) setSession(id) }} onEnd={endShipment} />
+    {!group ? <Empty>Session reports appear after shipment monitoring starts or timestamped collector packets arrive.</Empty> : <section className="panel report-sheet">
       <div className="history-toolbar">
-        <GroupSelector label="Observed session" groups={groups} value={group.id} onChange={setSession} />
-        <SessionExport key={group.id} packets={group.packets} />
+        <GroupSelector label="Report session" groups={groups} value={group.id} onChange={setSession} />
+        {packets.length > 0 && <SessionExport key={group.id} packets={packets} />}
         {!import.meta.env.SIP_EMBED && <button className="button" type="button" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print report</button>}
       </div>
+      {shipment ? <ShipmentInspection shipment={shipment} inspection={inspection} /> : <>
       <header className="report-header">
         <h2>Session condition report</h2>
         <p>{group.label}</p>
@@ -263,6 +348,7 @@ export const ReportsPage = memo(function ReportsPage({ history }) {
         </dl>
       </section>
       <ReportCoverage packets={group.packets} />
+      </>}
       <div className="panel-footer">Up to {HISTORY_LIMIT.toLocaleString('en-IN')} collector packets are retained locally. CSV timestamps are UTC.</div>
     </section>}
   </>

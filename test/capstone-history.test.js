@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHistory, groupHistory, HISTORY_LIMIT, historyIncidents, packetsCsv, summarizeSession } from '../src/telemetry/history.js'
 import { activeConditions, parseCollector } from '../src/telemetry/model.js'
+import { summarizeShipment } from '../src/telemetry/shipments.js'
 
 const now = Date.parse('2026-06-01T00:00:00Z')
 function row(seq, fields = {}, received = now - seq * 1000) {
@@ -10,6 +11,27 @@ function row(seq, fields = {}, received = now - seq * 1000) {
   } }
 }
 const parse = (...items) => parseCollector({ ok: true, items }).readings
+
+test('shipment inspection uses the saved monitoring window and excludes virtual readings', () => {
+  const packets = parse(
+    row(1, { shock_count: 3 }, now - 6000),
+    row(2, { lid_open: true, shock_count: 4, acceleration: 3, temperature: 32, humidity: 80 }, now - 4000),
+    row(3, { lid_open: true, shock_count: 4, temperature: 31 }, now - 3000),
+    row(4, { test: true, lid_open: true, temperature: 50 }, now - 2000),
+    row(5, { lid_open: true, shock_count: 7 }, now - 1000),
+  )
+  const session = { startedAt: now - 5000, endedAt: now - 1000 }
+  const report = summarizeShipment(session, packets, now)
+  assert.equal(report.duration, 4000)
+  assert.equal(report.packets.length, 2)
+  assert.equal(report.lidOpenings, 1)
+  assert.equal(report.shockDetections, 1)
+  assert.deepEqual(report.excursions, { temperature: 2, humidity: 1 })
+  assert.ok(report.incidents.every(({ packet }) => report.packets.includes(packet)))
+  const empty = summarizeShipment({ startedAt: now, endedAt: null }, packets, now)
+  assert.equal(empty.shockObserved, false)
+  assert.equal(empty.lidObserved, false)
+})
 
 test('timestamped collector history survives reload and deduplicates by boot and sequence', () => {
   const values = new Map()

@@ -58,7 +58,8 @@ export const SensorInspector = memo(function SensorInspector({ reading, state, a
           <div><dt>Source</dt><dd>{state === 'simulation' ? 'Local demo' : firmwareTest(reading.test)}</dd></div>}
       </dl>
       {reading && [reading.acceleration, reading.tilt, reading.pitch, reading.roll].every((value) => value == null) &&
-        <p className="sensor-note"><Info size={15} aria-hidden="true" />{reading.imuAvailable === false ? 'Motion sensor unavailable.' : 'This packet has no motion readings.'}</p>}
+        <p className="sensor-note"><Info size={15} aria-hidden="true" />{reading.imuAvailable === false && state !== 'historical' && reading.test !== true
+          ? 'ADXL345 motion readings unavailable.' : 'This packet has no motion readings.'}</p>}
       <footer className="panel-footer sensor-footer">
         <span>{state === 'historical' ? 'Historical receipt' : state === 'simulation' ? 'Simulated receipt' : snapshot ? 'Last known receipt' : 'Collector receipt'}</span>
         <time dateTime={timestamp == null ? undefined : new Date(timestamp).toISOString()} title={formatTime(timestamp)}>{formatTime(timestamp)}</time>

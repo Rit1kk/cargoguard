@@ -58,6 +58,10 @@
 .incident-detail { overflow-wrap: anywhere; }
 .history-csv { flex-basis: 100%; display: grid; justify-items: start; gap: 8px; padding-top: 6px; }
 .history-csv textarea { width: 100%; max-width: none; resize: vertical; font: 12px var(--mono); }
+.shipment-monitor { margin-bottom: 15px; }
+.shipment-monitor .history-toolbar { border-bottom: 0; }
+.shipment-active { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; overflow-wrap: anywhere; }
+.shipment-active p { color: var(--muted); font-size: 13px; }
 .report-header, .report-section { padding: 15px 18px; }
 .report-header { background: color-mix(in srgb, var(--surface) 60%, var(--canvas)); }
 .report-header h2 { font-size: 19px; letter-spacing: -0.02em; }
@@ -92,7 +96,7 @@
 @media print {
   :root { color-scheme: light; }
   .shell:has(.report-sheet) { --background: #fff; --canvas: #fff; --surface: #fff; --line: #a5a5a5; --text: #111; --muted: #333; display: block; color: var(--text); background: #fff; }
-  .shell:has(.report-sheet) :is(.sidebar, .top-bar, .skip-link, .history-toolbar, .page-heading) { display: none; }
+  .shell:has(.report-sheet) :is(.sidebar, .top-bar, .skip-link, .shipment-monitor, .history-toolbar, .page-heading) { display: none; }
   .shell:has(.report-sheet) .main-content { padding: 0 0 12px; }
   .report-sheet { border: 0; border-radius: 0; }
   .report-sheet :is(.report-header, .report-section, .panel-footer) { padding-inline: 0; break-inside: avoid; }

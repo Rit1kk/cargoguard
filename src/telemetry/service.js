@@ -1,6 +1,6 @@
 import { DEFAULT_COLLECTOR_URL, subscribeToCollector } from './collector.js'
 import { acceptSnapshot, activeConditions, getIncidents, getLatestShock, STALE_MS } from './model.js'
-import { getSimulation } from './simulation.js'
+import { changeSimulation, getSimulation } from './simulation.js'
 import { createHistory } from './history.js'
 
 function conditions(data) {
@@ -81,6 +81,12 @@ export function createTelemetryService(endpoint = DEFAULT_COLLECTOR_URL, history
       }
     },
     refresh: () => connection?.refresh(),
+    updateDemo(change) {
+      if (snapshot.source !== 'demo') return
+      const now = Date.now()
+      const data = changeSimulation(snapshot.data, now, change)
+      publish({ ...snapshot, data, now, ...conditions(data) })
+    },
     selectSource(source) {
       if (snapshot.source === source) return
       if (source === 'demo') {
